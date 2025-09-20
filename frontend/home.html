@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Home</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <section id="home" class="page-section">
+        <header>
+            <nav>
+                <ul>
+                    <li><a href="home.html">Home</a></li>
+                    <li><a href="menu.html">Menu</a></li>
+                    <li><a href="shop.html">Shop</a></li>
+                    <li><a href="signup.html">Sign Up</a></li>
+                    <li><a href="#" id="logoutButton">Logout</a></li>
+                </ul>
+            </nav>
+        </header>
+        <div class="hero">
+            <h1>MY DIGITAL GATEWAY</h1>
+            <div class="user-welcome">
+                <h2 id="welcomeMessage">Welcome!</h2>
+                <div id="userProfile" class="user-profile"></div>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Periksa jika pengguna belum login (token tidak tersimpan)
+            const token = localStorage.getItem('token');
+            if (!token) {
+                // Redirect ke halaman login jika belum login
+                alert('Please login to access this page');
+                window.location.href = 'login.html';
+                return;
+            }
+            
+            // Ambil data user dari localStorage
+            const user = JSON.parse(localStorage.getItem('user'));
+            
+            // Tampilkan nama pengguna
+            const welcomeMessage = document.getElementById('welcomeMessage');
+            if (welcomeMessage && user) {
+                welcomeMessage.textContent = `Welcome, ${user.name}!`;
+            }
+            
+            // Setup tombol logout
+            const logoutButton = document.getElementById('logoutButton');
+            if (logoutButton) {
+                logoutButton.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    // Hapus token dan data user dari localStorage
+                    localStorage.removeItem('token');
+                    localStorage.removeItem('user');
+                    
+                    // Redirect ke halaman login
+                    alert('You have been logged out successfully');
+                    window.location.href = 'login.html';
+                });
+            }
+            
+            // Fungsi untuk mengambil data user dari API
+            async function fetchUserData() {
+                try {
+                    const response = await fetch('http://localhost:3000/api/user', {
+                        method: 'GET',
+                        headers: {
+                            'Authorization': `Bearer ${token}`,
+                            'Content-Type': 'application/json'
+                        }
+                    });
+                    
+                    if (!response.ok) {
+                        // Jika token tidak valid atau expired
+                        if (response.status === 401 || response.status === 403) {
+                            alert('Your session has expired. Please login again.');
+                            // Hapus token dan data user dari localStorage
+                            localStorage.removeItem('token');
+                            localStorage.removeItem('user');
+                            // Redirect ke halaman login
+                            window.location.href = 'login.html';
+                            return;
+                        }
+                        
+                        throw new Error('Failed to fetch user data');
+                    }
+                    
+                    const data = await response.json();
+                    
+                    // Update data user di localStorage jika ada perubahan
+                    localStorage.setItem('user', JSON.stringify(data.user));
+                    
+                    // Tampilkan data user di halaman
+                    const userProfileElement = document.getElementById('userProfile');
+                    if (userProfileElement) {
+                        userProfileElement.innerHTML = `
+                            <div class="profile-card">
+                                <h3>User Profile</h3>
+                                <p><strong>ID:</strong> ${data.user.id}</p>
+                                <p><strong>Name:</strong> ${data.user.name}</p>
+                                <p><strong>Email:</strong> ${data.user.email}</p>
+                            </div>
+                        `;
+                    }
+                    
+                } catch (error) {
+                    console.error('Error fetching user data:', error);
+                }
+            }
+            
+            // Panggil fungsi untuk mengambil data user
+            fetchUserData();
+        });
+    </script>
+</body>
+</html>

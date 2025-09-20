@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Test API</title>
+</head>
+<body>
+  <h2>Test Register API</h2>
+  <button onclick="testAPI()">Test Register API</button>
+  <div id="result"></div>
+
+  <script>
+    async function testAPI() {
+      const resultDiv = document.getElementById('result');
+      resultDiv.innerHTML = "Sending request...";
+      
+      try {
+        const response = await fetch('http://localhost:3000/api/register', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            name: "Test User",
+            email: "test" + Date.now() + "@example.com", // Email unik
+            password: "password123"
+          })
+        });
+        
+        const data = await response.json();
+        resultDiv.innerHTML = `Status: ${response.status}<br>Response: ${JSON.stringify(data)}`;
+      } catch (error) {
+        resultDiv.innerHTML = `Error: ${error.message}`;
+      }
+    }
+  </script>
+</body>
+</html>
